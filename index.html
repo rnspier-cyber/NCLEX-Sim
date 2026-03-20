@@ -120,10 +120,12 @@
 <div id="game-container">
     <h1>NCLEX/ATI Clinical Simulator</h1>
     
-    <div id="score-board">
+<div id="score-board">
         Patients Saved: <span id="score-saved" class="score-good">0</span> | 
         Critical Errors: <span id="score-lost" class="score-bad">0</span>
     </div>
+
+    <div id="warning-banner" style="display: none; padding: 10px; text-align: center; font-weight: bold; border-radius: 6px; margin-bottom: 1.5rem; transition: all 0.3s ease;"></div>
 
     <div id="patient-banner" style="display: none;">
         <span id="patient-name">Patient: </span>
@@ -4201,6 +4203,67 @@
             patientsLost++;
             updateScore();
         }
+	if (patientsLost >= 10) return triggerGameOver();
+        checkWarnings();
+	
+	// --- NEW GAME OVER LOGIC ---
+    // --- NEW GAME OVER LOGIC ---
+    function checkWarnings() {
+        const warningBanner = document.getElementById('warning-banner');
+        
+        if (patientsLost >= 3 && patientsLost < 6) {
+            warningBanner.style.display = 'block';
+            warningBanner.style.background = "#fefcbf"; // Light Yellow
+            warningBanner.style.color = "#975a16";
+            warningBanner.innerText = "⚠️ Warning: The Charge Nurse is squinting at your charting. (3+ Errors)";
+        } else if (patientsLost >= 6 && patientsLost < 9) {
+            warningBanner.style.display = 'block';
+            warningBanner.style.background = "#feebc8"; // Orange
+            warningBanner.style.color = "#c05621";
+            warningBanner.innerText = "🚨 Critical: Risk Management has preemptively opened a file on you. (6+ Errors)";
+        } else if (patientsLost === 9) {
+            warningBanner.style.display = 'block';
+            warningBanner.style.background = "#fed7d7"; // Red
+            warningBanner.style.color = "#c53030";
+            warningBanner.innerText = "☠️ FINAL WARNING: Hospital lawyers are drafting your termination paperwork. One more mistake... (9 Errors)";
+        } else if (patientsLost < 3) {
+            warningBanner.style.display = 'none'; // Hide if they reset
+        }
+    }
+
+    function triggerGameOver() {
+        const storyDiv = document.getElementById('story-text');
+        const choicesDiv = document.getElementById('choices');
+        document.getElementById('patient-banner').style.display = 'none';
+        document.getElementById('warning-banner').style.display = 'none';
+        
+        storyDiv.innerHTML = `
+            <h2 style="color: var(--danger); text-align: center; font-size: 2.5rem; margin-bottom: 0;">LICENSE REVOKED</h2>
+            <p style="font-size: 1.2rem; text-align: center; margin-top: 0.5rem;">You have accumulated 10 critical patient errors. The Board of Nursing has officially seized your stethoscope.</p>
+            <hr style="margin: 2rem 0; border-color: var(--secondary);">
+            <h3 style="text-align: center; color: var(--text);">Exciting New Career Opportunities Await!</h3>
+            <ul style="font-size: 1.1rem; line-height: 1.8;">
+                <li><strong>Professional Shopping Cart Wrangler:</strong> Master the art of herding 15 wobbly carts in the pouring rain. Zero patient mortality rate!</li>
+                <li><strong>Late-Night Drive-Thru Cashier:</strong> Experience the thrill of high-stakes triage, but this time it's just deciding who gets the extra sweet and sour sauce.</li>
+                <li><strong>Extreme Sign Spinner:</strong> Great cardio, flexible hours, and the only charting required is pointing the giant arrow toward the mattress sale.</li>
+                <li><strong>Inflatable Tube Man Technician:</strong> A highly specialized field requiring you to plug in a fan and watch it flail wildly—which is honestly way less stressful than a code blue.</li>
+            </ul>
+        `;
+        
+        choicesDiv.innerHTML = '';
+        const restartBtn = document.createElement('button');
+        restartBtn.innerText = "Go back to Nursing School (Reset Stats)";
+        restartBtn.className = "btn-restart";
+        restartBtn.onclick = () => {
+            patientsSaved = 0;
+            patientsLost = 0;
+            updateScore();
+            checkWarnings();
+            startNewPatient();
+        };
+        choicesDiv.appendChild(restartBtn);
+    }
+	
         // --------------------------------
 
         // Generate choice buttons with visual feedback
