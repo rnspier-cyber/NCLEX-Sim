@@ -112,7 +112,7 @@
             cursor: not-allowed;
             pointer-events: none;
         }
-        /* ---------------------------------- */
+        /* -----Made by S Pier 3/20/26 w/ AI------------- */
     </style>
 </head>
 <body>
@@ -142,15 +142,131 @@
 </div>
 
 <script>
-    // --- NEW SCORE VARIABLES ---
+    // --- SCORE & STATE VARIABLES ---
     let patientsSaved = 0;
     let patientsLost = 0;
+    let currentScenario = null;
+    let availableScenarios = []; // Tracks the "deck" of unplayed patients
 
     function updateScore() {
         document.getElementById('score-saved').innerText = patientsSaved;
         document.getElementById('score-lost').innerText = patientsLost;
     }
 
+    // --- WARNING BANNER LOGIC ---
+    function checkWarnings() {
+        const warningBanner = document.getElementById('warning-banner');
+        
+        if (patientsLost >= 3 && patientsLost < 6) {
+            warningBanner.style.display = 'block';
+            warningBanner.style.background = "#fefcbf"; // Light Yellow
+            warningBanner.style.color = "#975a16";
+            warningBanner.innerText = "⚠️ Warning: The Charge Nurse is squinting at your charting. (3+ Errors)";
+        } else if (patientsLost >= 6 && patientsLost < 9) {
+            warningBanner.style.display = 'block';
+            warningBanner.style.background = "#feebc8"; // Orange
+            warningBanner.style.color = "#c05621";
+            warningBanner.innerText = "🚨 Critical: Risk Management has preemptively opened a file on you. (6+ Errors)";
+        } else if (patientsLost === 9) {
+            warningBanner.style.display = 'block';
+            warningBanner.style.background = "#fed7d7"; // Red
+            warningBanner.style.color = "#c53030";
+            warningBanner.innerText = "☠️ FINAL WARNING: Hospital lawyers are drafting your termination paperwork. One more mistake... (9 Errors)";
+        } else if (patientsLost < 3) {
+            warningBanner.style.display = 'none'; // Hide if they reset
+        }
+    }
+
+    // --- FINANCIAL REPORT & SCORE SCREEN ---
+    function showFinancialReport(isFired) {
+        const storyDiv = document.getElementById('story-text');
+        const choicesDiv = document.getElementById('choices');
+        document.getElementById('patient-banner').style.display = 'none';
+        document.getElementById('warning-banner').style.display = 'none';
+
+        // Comical Hospital Math
+        const hospitalRevenuePerPatient = 28500; // Standard ED visit + Tylenol
+        const lawsuitCostPerError = 2500000;     // Malpractice settlement
+        const grossHospitalIncome = patientsSaved * hospitalRevenuePerPatient;
+        const totalLawsuits = patientsLost * lawsuitCostPerError;
+        const netHospitalIncome = grossHospitalIncome - totalLawsuits;
+
+        // Comical Nurse Math
+        const rnBasePay = 420; // $35/hr * 12 hours
+        const parkingFee = 45;
+        const pizzaPartyFee = 15;
+        const heroesTShirtFee = 25;
+        const chartingFines = patientsLost * 5; 
+        const netNursePay = rnBasePay - parkingFee - pizzaPartyFee - heroesTShirtFee - chartingFines;
+
+        // Currency formatter
+        const formatMoney = (amount) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+
+        // Titles based on Win vs Loss
+        const titleText = isFired ? "LICENSE REVOKED" : "SHIFT COMPLETED";
+        const titleColor = isFired ? "var(--danger)" : "var(--success)";
+        const subtitleText = isFired 
+            ? "You have accumulated 10 critical patient errors. The Board of Nursing has officially seized your stethoscope." 
+            : "Incredible! You survived the shift and cleared the entire waiting room without losing your license!";
+
+        // Build the HTML Report
+        let htmlContent = `
+            <h2 style="color: ${titleColor}; text-align: center; font-size: 2.5rem; margin-bottom: 0;">${titleText}</h2>
+            <p style="font-size: 1.2rem; text-align: center; margin-top: 0.5rem;">${subtitleText}</p>
+            <hr style="margin: 2rem 0; border-color: var(--secondary);">
+            
+            <h3 style="text-align: center; color: var(--text);">End of Shift Financial Report</h3>
+            <div style="background: var(--secondary); padding: 1.5rem; border-radius: 8px; border: 1px solid #cbd5e0; font-family: monospace; font-size: 1.1rem; margin-bottom: 2rem;">
+                
+                <p><strong>Total Patients Saved:</strong> ${patientsSaved} (Billed to Insurance: <span style="color: var(--success);">${formatMoney(grossHospitalIncome)}</span>)</p>
+                <p><strong>Critical Errors:</strong> ${patientsLost} (Lawsuit Settlements: <span style="color: var(--danger);">-${formatMoney(totalLawsuits)}</span>)</p>
+                <hr style="border-color: #a0aec0;">
+                <p style="font-size: 1.3rem;"><strong>Hospital Net Profit:</strong> <span style="color: ${netHospitalIncome < 0 ? 'var(--danger)' : 'var(--success)'}; font-weight: bold;">${formatMoney(netHospitalIncome)}</span></p>
+                
+                <br><br>
+                
+                <p><strong>Your RN Base Pay (12h Shift):</strong> ${formatMoney(rnBasePay)}</p>
+                <p style="margin-bottom: 0;"><strong>Mandatory Deductions:</strong></p>
+                <ul style="margin-top: 0.5rem; padding-left: 1.5rem;">
+                    <li>Employee Parking Garage: -$45.00</li>
+                    <li>Mandatory "Heroes Work Here" T-Shirt: -$25.00</li>
+                    <li>Breakroom Cold Pizza Contribution: -$15.00</li>
+                    ${patientsLost > 0 ? `<li>Charting Error Admin Fines: -${formatMoney(chartingFines)}</li>` : ''}
+                </ul>
+                <hr style="border-color: #a0aec0;">
+                <p style="font-size: 1.3rem;"><strong>Your Net Take-Home Pay:</strong> <span style="color: ${netNursePay <= 0 ? 'var(--danger)' : 'var(--success)'}; font-weight: bold;">${formatMoney(netNursePay)}</span></p>
+            </div>
+        `;
+
+        // Add the alternate careers only if they got fired
+        if (isFired) {
+            htmlContent += `
+		<h3 style="text-align: center; color: var(--text);">Exciting New Career Opportunities Await!</h3>
+                <ul style="font-size: 1.1rem; line-height: 1.8;">
+                    <li><strong>Professional Shopping Cart Wrangler:</strong> Master the art of herding wobbly carts in the pouring rain. Zero patient mortality rate!</li>
+                    <li><strong>Late-Night Drive-Thru Cashier:</strong> Experience the thrill of high-stakes triage, but this time it's just deciding who gets the extra sweet and sour sauce.</li>
+                    <li><strong>Mall Kiosk Lotion Salesperson:</strong> Aggressively ambush strangers to ask if they want to sample Dead Sea salt scrubs. The best part? The charting requirement is exactly zero.</li>
+                </ul>
+            `;
+        }
+
+        storyDiv.innerHTML = htmlContent;
+        choicesDiv.innerHTML = ''; // Clear out the old buttons
+
+        // Create the Restart Button
+        const restartBtn = document.createElement('button');
+        restartBtn.innerText = "Clock in for your next shift (Reset Stats)";
+        restartBtn.className = "btn-restart";
+        restartBtn.onclick = () => {
+            patientsSaved = 0;
+            patientsLost = 0;
+            updateScore();
+            checkWarnings();
+            initializeScenarios(); // Shuffles the deck of 125 patients!
+            startNewPatient();
+        };
+        choicesDiv.appendChild(restartBtn);
+    }
     // --- DISEASE DATABASE ---
     const scenarios = [
                 {
@@ -4152,16 +4268,863 @@
                     choices: [ { text: "Treat Next Patient", next: "end" } ]
                 }
             }
+        },
+	{
+            disease: "Insulin Administration (Mixing Regular and NPH)",
+            patient: "Marcus, 55 male",
+            nodes: {
+                start: {
+                    text: "Marcus has Type 2 Diabetes and requires a morning dose of both Regular insulin (short-acting) and NPH insulin (intermediate-acting). You need to mix both into a single syringe to prevent giving him two separate injections.",
+                    choices: [
+                        { text: "Inject air into the NPH vial, inject air into the Regular vial, draw up the Regular, then draw up the NPH.", next: "correct_mixing" },
+                        { text: "Inject air into the Regular vial, inject air into the NPH vial, draw up the NPH, then draw up the Regular.", next: "wrong_mixing" }
+                    ]
+                },
+                wrong_mixing: {
+                    text: "<span class='outcome-danger'>Contamination Error.</span> NPH is cloudy because it has added proteins to make it last longer. If you draw the cloudy NPH first and then insert that needle into the clear Regular insulin, you contaminate the rapid-acting vial, ruining its kinetics.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_mixing: {
+                    text: "You correctly follow the 'Clear before Cloudy' (RN: Regular then NPH) rule. You administer the subcutaneous injection. Marcus asks when he should expect this morning dose to peak, putting him at the highest risk for hypoglycemia.",
+                    choices: [
+                        { text: "Inform him the highest risk is in about 30 minutes to 1 hour.", next: "wrong_peak" },
+                        { text: "Inform him the Regular peaks in 2-4 hours, and the NPH peaks in 4-12 hours.", next: "correct_recovery" }
+                    ]
+                },
+                wrong_peak: {
+                    text: "<span class='outcome-danger'>Knowledge Deficit.</span> Regular insulin takes a few hours to peak. (Rapid-acting insulins like Lispro or Aspart peak in 30-90 minutes). If he eats too early and skips lunch, he will crash when the NPH peaks this afternoon.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Flawless Endocrine Pharm!</span> You perfectly executed the 'NR-RN' air/draw sequence to prevent contamination and provided accurate education on the overlapping peak times.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Respiratory Inhaler Sequencing",
+            patient: "Sarah, 22 female",
+            nodes: {
+                start: {
+                    text: "Sarah is being discharged with newly diagnosed Asthma. She is prescribed two Metered-Dose Inhalers (MDIs): Albuterol (a short-acting bronchodilator) and Fluticasone (an inhaled corticosteroid). She asks how to take them.",
+                    choices: [
+                        { text: "Instruct her to use the Fluticasone first to reduce inflammation, then the Albuterol to open the airway.", next: "wrong_sequence" },
+                        { text: "Instruct her to use the Albuterol first, wait 5 minutes, then use the Fluticasone.", next: "correct_sequence" }
+                    ]
+                },
+                wrong_sequence: {
+                    text: "<span class='outcome-danger'>Ineffective Medication Delivery.</span> If the airway is constricted and inflamed, the steroid cannot reach deep into the lungs. You must always use the bronchodilator (Albuterol) FIRST to open the doors, so the steroid can actually get inside.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_sequence: {
+                    text: "You correctly sequence the 'Rescue' before the 'Controller'. Sarah takes the medications in the correct order. You have one final, critical piece of discharge teaching regarding the Fluticasone.",
+                    choices: [
+                        { text: "Instruct her to thoroughly rinse her mouth with water and spit it out after using the Fluticasone.", next: "correct_recovery" },
+                        { text: "Instruct her to expect a rapid, jittery heart rate for about 20 minutes after taking the Fluticasone.", next: "wrong_sideeffect" }
+                    ]
+                },
+                wrong_sideeffect: {
+                    text: "<span class='outcome-danger'>Pharmacology Mix-up.</span> Tachycardia and tremors are the classic, expected side effects of Albuterol (a beta-2 agonist), not the steroid. Failing to teach her about rinsing her mouth will result in a severe oral candidiasis (Thrush) infection.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Asthma Education Mastered!</span> You sequenced the 'B before C' (Bronchodilator before Corticosteroid) perfectly and anticipated the localized immunosuppressive risk (Thrush) of inhaled steroids.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Nitroglycerin Administration (Stable Angina)",
+            patient: "Robert, 68 male",
+            nodes: {
+                start: {
+                    text: "Robert has a history of Stable Angina and carries sublingual Nitroglycerin. He experiences crushing chest pain while gardening. He sits down and takes 1 sublingual tablet. Five minutes pass, and the pain is still a 6/10.",
+                    choices: [
+                        { text: "Take a second tablet, wait 5 more minutes, and if pain persists, take a third tablet and call 911.", next: "wrong_911" },
+                        { text: "Call 911 immediately, then take the second tablet while waiting for EMS.", next: "correct_911" }
+                    ]
+                },
+                wrong_911: {
+                    text: "<span class='outcome-danger'>Lethal Delay.</span> The old protocol used to be 'take 3 then call.' The current NCLEX/AHA standard is: Take 1. If pain is NOT completely resolved in 5 minutes, assume it is a Myocardial Infarction. Call 911 immediately, THEN take the 2nd and 3rd doses 5 mins apart.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_911: {
+                    text: "Robert calls EMS and takes his second tablet. When the paramedics arrive, his chest pain is gone. He complains of a severe, pounding headache and dizziness. His blood pressure is 90/60.",
+                    choices: [
+                        { text: "Administer Acetaminophen (Tylenol) for the headache and instruct him to change positions slowly.", next: "correct_recovery" },
+                        { text: "Recognize this as an anaphylactic reaction to the nitrates and prep IM Epinephrine.", next: "wrong_allergy" }
+                    ]
+                },
+                wrong_allergy: {
+                    text: "<span class='outcome-danger'>Pathology Miss.</span> Nitroglycerin is a massive systemic vasodilator. A pounding headache and orthostatic hypotension are the most common, expected, and therapeutic side effects of the drug widening his blood vessels. Epinephrine would cause a fatal heart attack.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Cardiac Triage Expert!</span> You followed the updated, strict timeline for outpatient ischemic chest pain, and you correctly differentiated an expected pharmacological side effect from an adverse emergency.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Phenytoin (Dilantin) IV Administration",
+            patient: "Jessica, 29 female",
+            nodes: {
+                start: {
+                    text: "Jessica is in the ED experiencing continuous generalized seizures. The provider orders a loading dose of IV Phenytoin (Dilantin) to be infused as quickly and safely as possible.",
+                    choices: [
+                        { text: "Mix the Phenytoin in a 50 mL bag of Dextrose 5% in Water (D5W) and infuse rapidly.", next: "wrong_dextrose" },
+                        { text: "Mix the Phenytoin in a 50 mL bag of 0.9% Normal Saline (NS) and infuse at a maximum rate of 50 mg/min.", next: "correct_saline" }
+                    ]
+                },
+                wrong_dextrose: {
+                    text: "<span class='outcome-danger'>Lethal Precipitation.</span> Phenytoin is highly incompatible with dextrose solutions. The moment it hits the D5W, it will crystallize into solid white chunks in the IV tubing, causing a massive, fatal embolism.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_saline: {
+                    text: "You strictly use Normal Saline and a dedicated IV line with a filter. You begin the infusion at the safe, slow rate of 50 mg/min. Ten minutes into the infusion, Jessica's heart rate drops to 45 bpm and her blood pressure falls to 80/50.",
+                    choices: [
+                        { text: "Stop or slow the infusion immediately and assess her cardiac rhythm.", next: "correct_recovery" },
+                        { text: "Maintain the rate; hypotension and bradycardia are expected post-ictal (after seizure) symptoms.", next: "wrong_cardiac" }
+                    ]
+                },
+                wrong_cardiac: {
+                    text: "<span class='outcome-danger'>Cardiac Arrest.</span> While post-ictal lethargy is normal, Phenytoin is incredibly toxic to the heart if infused even slightly too fast. It causes severe dysrhythmias and cardiovascular collapse. You missed the critical warning signs.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Neuro-Pharm Master!</span> You prevented the lethal crystallization error, respected the strict speed limits for IV administration, and caught the classic cardiac toxicity signs of this dangerous anticonvulsant.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Potassium-Sparing Diuretics (Spironolactone)",
+            patient: "Arthur, 71 male",
+            nodes: {
+                start: {
+                    text: "Arthur has severe heart failure. He was recently switched from Furosemide (Lasix) to Spironolactone (Aldactone). You are providing discharge dietary teaching.",
+                    choices: [
+                        { text: "Instruct him to heavily increase his intake of bananas, spinach, and oranges to protect his heart.", next: "wrong_potassium" },
+                        { text: "Instruct him to avoid salt substitutes and maintain a consistent, moderate intake of potassium.", next: "correct_spironolactone" }
+                    ]
+                },
+                wrong_potassium: {
+                    text: "<span class='outcome-danger'>Lethal Dietary Error.</span> Lasix is potassium-wasting, so you eat bananas. Spironolactone is potassium-SPARING. If you tell him to eat high-potassium foods while on this drug, he will develop severe hyperkalemia and die from a cardiac dysrhythmia.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_spironolactone: {
+                    text: "You correctly identify that salt substitutes are almost purely made of potassium chloride, making them deadly for patients on Spironolactone. Arthur also takes an ACE Inhibitor (Lisinopril).",
+                    choices: [
+                        { text: "Advise the provider to monitor his potassium levels very closely.", next: "correct_recovery" },
+                        { text: "Tell Arthur the Lisinopril will safely balance out the effects of the diuretic.", next: "wrong_ace" }
+                    ]
+                },
+                wrong_ace: {
+                    text: "<span class='outcome-danger'>Double Toxicity.</span> ACE Inhibitors (drugs ending in -pril) ALSO cause the body to retain potassium. Taking Spironolactone AND an ACE Inhibitor creates an incredibly high risk for lethal hyperkalemia.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Electrolyte Expert!</span> You navigated the tricky inversion of diuretic dietary rules and caught the highly tested, synergistic drug interaction between ACE inhibitors and potassium-sparing diuretics.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Vancomycin Administration (Red Man Syndrome)",
+            patient: "Elena, 55 female",
+            nodes: {
+                start: {
+                    text: "Elena is receiving her first IV dose of Vancomycin for a severe MRSA infection. Fifteen minutes into the infusion, she rings the call bell. Her face, neck, and upper chest are flushed bright red, and she feels itchy. Her blood pressure has dropped to 95/60.",
+                    choices: [
+                        { text: "Recognize Anaphylaxis, stop the infusion entirely, and prep IM Epinephrine.", next: "wrong_anaphylaxis" },
+                        { text: "Recognize 'Red Man Syndrome', stop/slow the infusion, and check vital signs.", next: "correct_redman" }
+                    ]
+                },
+                wrong_anaphylaxis: {
+                    text: "<span class='outcome-danger'>Misdiagnosis.</span> While it looks terrifying, this is not a true allergic reaction. It is 'Red Man Syndrome', caused by infusing Vancomycin too quickly, which triggers a massive histamine release. Epinephrine is completely unnecessary and dangerous.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_redman: {
+                    text: "You recognize the infusion-rate-related histamine release. You pause the infusion, her symptoms subside, and you restart it at a much slower rate. You need to draw a 'trough' level for the Vancomycin to ensure it is safe.",
+                    choices: [
+                        { text: "Draw the trough level exactly 1 hour AFTER the infusion finishes.", next: "wrong_trough" },
+                        { text: "Draw the trough level exactly 15 to 30 minutes BEFORE the next scheduled dose.", next: "correct_recovery" }
+                    ]
+                },
+                wrong_trough: {
+                    text: "<span class='outcome-danger'>Lab Timing Error.</span> A 'peak' level is drawn after the drug finishes infusing. A 'trough' level measures the lowest amount of drug in the body to ensure it isn't building up to toxic levels in her kidneys (nephrotoxicity). It must be drawn right before the next dose.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Antibiotic Pro!</span> You correctly differentiated a rapid-infusion side effect from a true allergy, and you nailed the highly-tested pharmacokinetics of peak and trough lab draws.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Levothyroxine (Synthroid) Administration",
+            patient: "Chloe, 34 female",
+            nodes: {
+                start: {
+                    text: "Chloe was recently diagnosed with Hypothyroidism (Hashimoto's) and is being discharged with a prescription for oral Levothyroxine. She asks how and when she should take the medication.",
+                    choices: [
+                        { text: "Take it first thing in the morning, on an empty stomach, 30-60 minutes before breakfast.", next: "correct_morning" },
+                        { text: "Take it right before bed with a small snack to prevent nausea.", next: "wrong_night" }
+                    ]
+                },
+                wrong_night: {
+                    text: "<span class='outcome-danger'>Metabolic Error.</span> Levothyroxine speeds up the metabolism. Taking it right before bed will cause severe insomnia. Furthermore, taking it with any food drastically blocks its absorption in the gut.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_morning: {
+                    text: "You correctly instruct her to take it on an empty stomach to maximize absorption. She also mentions she takes an over-the-counter daily calcium and iron supplement for her anemia.",
+                    choices: [
+                        { text: "Instruct her to take the calcium and iron at least 4 hours apart from the Levothyroxine.", next: "correct_recovery" },
+                        { text: "Instruct her to take all of her morning vitamins together with the Levothyroxine to build a routine.", next: "wrong_vitamins" }
+                    ]
+                },
+                wrong_vitamins: {
+                    text: "<span class='outcome-danger'>Drug Interaction.</span> Calcium, Iron, and antacids bind directly to Levothyroxine in the stomach, completely neutralizing the drug. She will remain in a severe hypothyroid state if she takes them together.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Endocrine Expert!</span> You mastered the strict circadian timing required for thyroid replacement therapy and identified the classic over-the-counter supplements that block its absorption.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Sucralfate (Carafate) Administration",
+            patient: "William, 50 male",
+            nodes: {
+                start: {
+                    text: "William has Peptic Ulcer Disease (PUD). He is prescribed Sucralfate to help heal his gastric ulcer, along with a Proton Pump Inhibitor (Pantoprazole). He asks how the Sucralfate works.",
+                    choices: [
+                        { text: "Explain that it neutralizes stomach acid, so it should be taken immediately after meals.", next: "wrong_antacid" },
+                        { text: "Explain that it creates a thick, protective paste over the ulcer, so it must be taken 1 hour before meals.", next: "correct_empty" }
+                    ]
+                },
+                wrong_antacid: {
+                    text: "<span class='outcome-danger'>Mechanism Missed.</span> Sucralfate is NOT an antacid; it does not neutralize acid. It is a mucosal protectant. If taken after a meal, it just coats the food instead of the stomach lining, rendering it useless.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_empty: {
+                    text: "You explain that taking it 1 hour before meals on an empty stomach allows the medication to form a physical barrier over the ulcer before the acidic food hits it. He asks when he should take his Pantoprazole and his other daily meds.",
+                    choices: [
+                        { text: "Take all other medications at least 1-2 hours before or after taking the Sucralfate.", next: "correct_recovery" },
+                        { text: "Take all his morning medications at the exact same time as the Sucralfate for convenience.", next: "wrong_absorption" }
+                    ]
+                },
+                wrong_absorption: {
+                    text: "<span class='outcome-danger'>Absorption Blocked.</span> Because Sucralfate coats the entire stomach lining with a thick paste, it physically prevents ANY other medications from being absorbed into the bloodstream. It must be spaced out from all other drugs.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>GI Pharm Mastered!</span> You correctly identified the physical mechanism of action for this unique GI drug, ensuring it coats the stomach (not the food) and doesn't block the absorption of his other life-saving meds.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+{
+            disease: "Lithium Toxicity",
+            patient: "David, 28 male",
+            nodes: {
+                start: {
+                    text: "David takes Lithium daily for Bipolar Disorder. He comes to the clinic reporting that he had a severe 'stomach bug' with vomiting and diarrhea for the last 3 days. He now has a coarse hand tremor, confusion, and is slurring his words.",
+                    choices: [
+                        { text: "Administer his scheduled morning Lithium dose with an antiemetic (Zofran) to settle his stomach.", next: "wrong_lithium" },
+                        { text: "Hold the Lithium, draw a STAT serum Lithium level, and assess his electrolytes.", next: "correct_hold" }
+                    ]
+                },
+                wrong_lithium: {
+                    text: "<span class='outcome-danger'>Fatal Toxicity.</span> Lithium is a salt. When a patient gets dehydrated from a stomach bug, their sodium drops. The kidneys panic and hold onto the Lithium instead of sodium, causing massive, fatal Lithium toxicity. Giving more Lithium will kill him.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_hold: {
+                    text: "You correctly identify severe Lithium toxicity brought on by dehydration and hyponatremia (low sodium). His Lithium level is 2.5 mEq/L (therapeutic is 0.6-1.2). The provider orders IV fluids to flush the kidneys.",
+                    choices: [
+                        { text: "Administer 0.9% Normal Saline (NS) to replenish fluid and sodium.", next: "correct_recovery" },
+                        { text: "Administer 0.45% Half-Normal Saline to prevent fluid overload.", next: "wrong_fluids" }
+                    ]
+                },
+                wrong_fluids: {
+                    text: "<span class='outcome-danger'>Hyponatremic Seizure.</span> He lost massive amounts of sodium through vomiting/diarrhea, which caused the toxicity. You MUST replace the sodium with an isotonic fluid (0.9% NS). Half-normal saline will dilute his blood further, causing cerebral edema and seizures.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Electrolyte Master!</span> You connected the GI fluid loss to hyponatremia, recognized the inverse relationship between sodium and Lithium, and safely flushed the toxic levels from his system.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Fluoroquinolone Complication (Ciprofloxacin)",
+            patient: "Maria, 45 female",
+            nodes: {
+                start: {
+                    text: "Maria is on day 5 of oral Ciprofloxacin for a complicated Urinary Tract Infection. She calls the triage line complaining of sudden, severe pain in the back of her heel when she tries to walk.",
+                    choices: [
+                        { text: "Advise her to stop taking the medication immediately and avoid putting any weight on that foot.", next: "correct_stop" },
+                        { text: "Advise her that this is likely plantar fasciitis, suggest NSAIDs, and tell her to finish the antibiotics.", next: "wrong_continue" }
+                    ]
+                },
+                wrong_continue: {
+                    text: "<span class='outcome-danger'>Tendon Rupture.</span> Fluoroquinolones (like Cipro or Levaquin) carry a Black Box warning for spontaneous Achilles tendon rupture. Ignoring the heel pain and continuing the drug will cause her Achilles to snap completely.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_stop: {
+                    text: "You recognize the Black Box warning for Achilles tendon rupture. She stops the medication and uses crutches. The provider switches her to a different antibiotic class. You provide discharge teaching for the new med.",
+                    choices: [
+                        { text: "Remind her to take her calcium supplements and drink milk to support her healing tendon.", next: "wrong_milk" },
+                        { text: "Remind her that if she ever takes Cipro again, she must avoid milk, antacids, and iron supplements.", next: "correct_recovery" }
+                    ]
+                },
+                wrong_milk: {
+                    text: "<span class='outcome-danger'>Absorption Failure.</span> Calcium, magnesium (antacids), and iron bind perfectly to fluoroquinolones and tetracyclines in the gut, completely inactivating the antibiotic. The UTI will turn into urosepsis.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Pharmacology Save!</span> You caught a highly specific, dangerous side effect (tendon rupture) and nailed the dietary restrictions for this class of antibiotics.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Magnesium Sulfate Toxicity",
+            patient: "Elena, 36 weeks pregnant",
+            nodes: {
+                start: {
+                    text: "Elena is receiving a continuous IV Magnesium Sulfate drip for severe Preeclampsia to prevent seizures. During your hourly check, you find her difficult to arouse. Her respiratory rate is 10 breaths per minute, and her Deep Tendon Reflexes (DTRs) are completely absent (0).",
+                    choices: [
+                        { text: "Document the findings as a therapeutic response to the CNS depressant and dim the lights.", next: "wrong_therapeutic" },
+                        { text: "Stop the Magnesium infusion immediately and call for help.", next: "correct_stop" }
+                    ]
+                },
+                wrong_therapeutic: {
+                    text: "<span class='outcome-danger'>Failure to Rescue.</span> While lethargy is expected, a respiratory rate under 12 and ABSENT reflexes are the cardinal signs of severe Magnesium Toxicity. If you leave her, her diaphragm will paralyze completely and she will suffocate.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_stop: {
+                    text: "You recognize the lethal signs of Magnesium Toxicity and immediately stop the pump. The provider rushes in and asks for the antidote.",
+                    choices: [
+                        { text: "Administer IV Calcium Gluconate.", next: "correct_recovery" },
+                        { text: "Administer IV Protamine Sulfate.", next: "wrong_antidote" }
+                    ]
+                },
+                wrong_antidote: {
+                    text: "<span class='outcome-danger'>Wrong Antidote.</span> Protamine Sulfate is the antidote for Heparin. You need Calcium Gluconate to reverse the neuromuscular blockade caused by the toxic magnesium levels.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Maternal Save!</span> You perfectly assessed the Deep Tendon Reflexes and respiratory rate to catch the toxicity early, and you knew the exact pharmacological antidote to restore her diaphragm function.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Lactulose Administration (Hepatic Encephalopathy)",
+            patient: "Arthur, 62 male",
+            nodes: {
+                start: {
+                    text: "Arthur has end-stage liver cirrhosis. He is admitted with severe confusion, lethargy, and a flapping hand tremor (asterixis). His serum ammonia level is critically high. The provider orders oral Lactulose.",
+                    choices: [
+                        { text: "Administer the Lactulose and expect him to have 2 to 3 soft bowel movements per day.", next: "correct_lactulose" },
+                        { text: "Hold the Lactulose because he is confused and might aspirate; request IV Lorazepam (Ativan) instead.", next: "wrong_ativan" }
+                    ]
+                },
+                wrong_ativan: {
+                    text: "<span class='outcome-danger'>Hepatic Coma.</span> A failing liver cannot metabolize benzodiazepines. Giving Lorazepam will push him instantly into an irreversible hepatic coma. He needs the Lactulose to pull the ammonia out of his blood and into his gut.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_lactulose: {
+                    text: "Lactulose is an osmotic laxative that traps ammonia in the colon to be excreted in the stool. After 24 hours of Lactulose therapy, you are evaluating if the medication was effective.",
+                    choices: [
+                        { text: "Assess for a return to a normal, alert mental status and lack of tremors.", next: "correct_recovery" },
+                        { text: "Assess the stool output to ensure he is having at least 6-8 watery diarrhea stools a day.", next: "wrong_diarrhea" }
+                    ]
+                },
+                wrong_diarrhea: {
+                    text: "<span class='outcome-danger'>Misplaced Priority.</span> While it causes bowel movements, the *therapeutic goal* of Lactulose is improved mental status (decreased ammonia). Excessive watery diarrhea is an adverse effect that will cause lethal hypokalemia and dehydration.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>GI Pharm Pro!</span> You understood that Lactulose isn't just a laxative—it's an ammonia-binder. You evaluated the drug's effectiveness based on the neurological improvement, not just the GI output.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Theophylline Toxicity",
+            patient: "Gloria, 70 female",
+            nodes: {
+                start: {
+                    text: "Gloria has severe COPD and takes oral Theophylline daily. She arrives at the ED restless and complaining of heart palpitations. Her heart rate is 135 bpm. While you are assessing her, she suddenly begins to have a tonic-clonic seizure.",
+                    choices: [
+                        { text: "Administer her prescribed Albuterol inhaler to ensure her airway stays open during the seizure.", next: "wrong_albuterol" },
+                        { text: "Protect her airway, draw a STAT Theophylline level, and prepare for cardiac dysrhythmias.", next: "correct_level" }
+                    ]
+                },
+                wrong_albuterol: {
+                    text: "<span class='outcome-danger'>Fatal Cardiac Overload.</span> Both Theophylline and Albuterol are intense stimulants. Giving Albuterol to a patient actively experiencing Theophylline toxicity will send her heart into fatal Ventricular Fibrillation.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_level: {
+                    text: "Theophylline has a very narrow therapeutic index (10-20 mcg/mL). Toxicity manifests as severe tachycardia and life-threatening seizures. Her level is 32 mcg/mL. She recovers from the seizure.",
+                    choices: [
+                        { text: "Ask if she has recently started taking Cimetidine (Tagamet) or a Fluoroquinolone antibiotic.", next: "correct_recovery" },
+                        { text: "Ask if she has been eating foods high in Vitamin K, like leafy greens.", next: "wrong_vitk" }
+                    ]
+                },
+                wrong_vitk: {
+                    text: "<span class='outcome-danger'>Wrong Interaction.</span> Vitamin K interferes with Warfarin, not Theophylline. You need to look for drugs that block the liver from metabolizing Theophylline, causing it to build up in the blood.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Toxicity Mastered!</span> You recognized the classic, lethal signs of Theophylline toxicity (seizures and arrhythmias) and identified the common drug-drug interactions that cause it.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Amiodarone (Pulmonary Toxicity)",
+            patient: "John, 65 male",
+            nodes: {
+                start: {
+                    text: "John has a history of Ventricular Tachycardia and takes oral Amiodarone daily for maintenance. He visits his primary care doctor complaining of a dry, persistent cough, progressive shortness of breath, and fatigue.",
+                    choices: [
+                        { text: "Assume this is standard heart failure fluid backup and request a prescription for Furosemide (Lasix).", next: "wrong_hf" },
+                        { text: "Suspect Amiodarone-induced pulmonary toxicity and request a STAT Chest X-ray and Pulmonary Function Test.", next: "correct_pulm" }
+                    ]
+                },
+                wrong_hf: {
+                    text: "<span class='outcome-danger'>Lethal Misdiagnosis.</span> Amiodarone is highly toxic to the lungs and can cause fatal pulmonary fibrosis. Dismissing a dry cough and dyspnea as just 'heart failure' will allow the drug to permanently turn his lungs into scar tissue.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_pulm: {
+                    text: "You correctly identify the Black Box warning for Amiodarone. The drug is discontinued immediately to save his lungs. Because Amiodarone contains massive amounts of iodine, you must also check another organ system.",
+                    choices: [
+                        { text: "Order a Thyroid Panel (TSH, T3, T4) to check for hypo- or hyperthyroidism.", next: "correct_recovery" },
+                        { text: "Order a Hemoglobin A1C to check for drug-induced diabetes.", next: "wrong_a1c" }
+                    ]
+                },
+                wrong_a1c: {
+                    text: "<span class='outcome-danger'>Missed Endocrine Link.</span> Amiodarone does not cause diabetes. Because it is structurally similar to thyroid hormone and packed with iodine, it frequently causes profound thyroid dysfunction, which can trigger further arrhythmias.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Cardiac Pharm Expert!</span> You remembered the deadly pulmonary fibrosis risk of Amiodarone and connected the drug's iodine composition to its impact on the thyroid gland.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+{
+            disease: "Respiratory Acidosis (COPD Exacerbation)",
+            patient: "Arthur, 68 male",
+            nodes: {
+                start: {
+                    text: "Arthur is admitted with a severe COPD exacerbation. He is lethargic, difficult to arouse, and his respiratory rate is 8 breaths per minute. His ABG results just posted: pH 7.25, PaCO2 68, HCO3 26, PaO2 55.",
+                    choices: [
+                        { text: "Apply a Non-Rebreather mask at 15 L/min to quickly correct the severe hypoxia.", next: "wrong_oxygen" },
+                        { text: "Prepare to initiate BiPAP ventilation or assist with endotracheal intubation.", next: "correct_bipap" }
+                    ]
+                },
+                wrong_oxygen: {
+                    text: "<span class='outcome-danger'>Lethal Intervention.</span> His PaCO2 is 68 (normal 35-45). He is in profound respiratory acidosis because he is hypoventilating and retaining CO2. Blasting him with 15L of oxygen won't fix the ventilation problem and can worsen hypercapnia. He needs mechanical pressure to blow off the CO2.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_bipap: {
+                    text: "You correctly interpret the ABG as Uncompensated Respiratory Acidosis. You prioritize ventilation over simple oxygenation. The provider orders BiPAP. Arthur's wife asks why he was acting so confused and sleepy.",
+                    choices: [
+                        { text: "Explain that high levels of carbon dioxide act as a powerful sedative on the brain.", next: "correct_recovery" },
+                        { text: "Explain that his blood sugar likely dropped because breathing takes so much energy.", next: "wrong_sugar" }
+                    ]
+                },
+                wrong_sugar: {
+                    text: "<span class='outcome-danger'>Pathology Miss.</span> While breathing takes effort, the lethargy is a direct result of CO2 narcosis. Carbon dioxide easily crosses the blood-brain barrier, and at high levels, it depresses the central nervous system to the point of a coma.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Airway Managed!</span> You properly interpreted the ABG, recognized the danger of high-flow oxygen in a hypercapnic patient, and understood the neurological impact of severe respiratory acidosis.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Metabolic Alkalosis (Hyperemesis)",
+            patient: "Sarah, 24 female",
+            nodes: {
+                start: {
+                    text: "Sarah is 10 weeks pregnant and has been suffering from severe hyperemesis gravidarum (intense vomiting) for 4 days. Her ABG shows: pH 7.52, PaCO2 44, HCO3 34. You assess her telemetry monitor.",
+                    choices: [
+                        { text: "Assess for tall, peaked T-waves indicating impending cardiac arrest.", next: "wrong_hyperkalemia" },
+                        { text: "Assess for prominent U-waves, flat T-waves, and muscle cramping.", next: "correct_hypokalemia" }
+                    ]
+                },
+                wrong_hyperkalemia: {
+                    text: "<span class='outcome-danger'>Electrolyte Reversal.</span> Peaked T-waves are a sign of hyperkalemia. Vomiting out all her stomach acid causes Metabolic Alkalosis. Alkalosis pushes potassium *into* the cells, causing severe HYPOkalemia (low potassium), which causes flat T-waves and U-waves.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_hypokalemia: {
+                    text: "You correctly interpret Uncompensated Metabolic Alkalosis and anticipate the severe hypokalemia that accompanies it. The provider orders an IV Potassium Chloride (KCl) infusion.",
+                    choices: [
+                        { text: "Administer the IV KCl as an IV push over 2-3 minutes.", next: "wrong_ivpush" },
+                        { text: "Administer the IV KCl via infusion pump at a maximum rate of 10 mEq/hour.", next: "correct_recovery" }
+                    ]
+                },
+                wrong_ivpush: {
+                    text: "<span class='outcome-danger'>Lethal Injection.</span> Potassium Chloride is the exact drug used in lethal injection executions to stop the heart. You NEVER, EVER administer Potassium IV Push, IM, or SubQ. It must always be diluted and infused slowly via a pump.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Electrolyte Pro!</span> You nailed the ABG interpretation, anticipated the exact electrolyte shift that accompanies alkalosis, and adhered strictly to the golden rule of potassium administration.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Respiratory Alkalosis (Panic Attack)",
+            patient: "Emma, 19 female",
+            nodes: {
+                start: {
+                    text: "Emma is brought in by her roommates during a severe panic attack. She is crying, breathing 40 times a minute, and complains that her fingers, toes, and lips are completely numb and tingling. ABG: pH 7.55, PaCO2 24, HCO3 23.",
+                    choices: [
+                        { text: "Interpret as Respiratory Alkalosis and coach her to breathe into a paper bag.", next: "correct_bag" },
+                        { text: "Interpret as Metabolic Alkalosis and prep IV Calcium for the numbness.", next: "wrong_calcium" }
+                    ]
+                },
+                wrong_calcium: {
+                    text: "<span class='outcome-danger'>Wrong Pathology.</span> She is hyperventilating, blowing off all her acidic CO2 (PaCO2 is 24), causing Respiratory Alkalosis. The numbness happens because alkalosis forces calcium to bind tightly to proteins, causing a temporary, pseudo-hypocalcemia. IV Calcium isn't needed; fixing the breathing is.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_bag: {
+                    text: "You correctly interpret Uncompensated Respiratory Alkalosis. Breathing into a paper bag forces her to rebreathe the CO2 she is exhaling, pulling her pH back down to normal. Her tingling improves. You notice her hands spasming inward (carpopedal spasm).",
+                    choices: [
+                        { text: "Document this as Trousseau's sign, caused by the alkalosis-induced hypocalcemia.", next: "correct_recovery" },
+                        { text: "Document this as a focal seizure and push IV Lorazepam.", next: "wrong_seizure" }
+                    ]
+                },
+                wrong_seizure: {
+                    text: "<span class='outcome-danger'>Misinterpretation.</span> This is not a seizure. Carpopedal spasms (Trousseau's sign) are the classic neuromuscular response to hypocalcemia. Pushing strong sedatives during a panic attack without treating the root cause is unsafe.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Triage Master!</span> You interpreted the ABG perfectly, understood the strange relationship between pH and calcium binding, and used the correct, non-invasive intervention to fix it.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Critical Hyperkalemia (Renal Failure)",
+            patient: "John, 55 male",
+            nodes: {
+                start: {
+                    text: "John has End-Stage Renal Disease (ESRD) and missed his last two dialysis appointments. He complains of muscle weakness. His STAT labs show a Potassium level of 7.2 mEq/L. His ECG shows massively tall, peaked T-waves and a widening QRS complex.",
+                    choices: [
+                        { text: "Administer oral Sodium Polystyrene Sulfonate (Kayexalate) and wait 2 hours.", next: "wrong_kayexalate" },
+                        { text: "Administer IV Calcium Gluconate immediately, followed by IV Regular Insulin and Dextrose.", next: "correct_calcium" }
+                    ]
+                },
+                wrong_kayexalate: {
+                    text: "<span class='outcome-danger'>Lethal Delay.</span> His ECG is actively widening. He is minutes away from fatal Ventricular Fibrillation. Kayexalate works in the gut and takes hours to pull potassium out of the body. You must stabilize his heart instantly.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_calcium: {
+                    text: "You administer Calcium Gluconate to instantly protect the heart muscle from the potassium. Then, you push the IV Insulin to violently shove the potassium out of the blood and back into the cells (with Dextrose to prevent hypoglycemia).",
+                    choices: [
+                        { text: "Prepare him for emergent hemodialysis to actually remove the potassium from his body.", next: "correct_recovery" },
+                        { text: "Administer IV Furosemide (Lasix) to flush the potassium out through his urine.", next: "wrong_lasix" }
+                    ]
+                },
+                wrong_lasix: {
+                    text: "<span class='outcome-danger'>Contraindicated Intervention.</span> He has End-Stage Renal Disease. His kidneys are entirely non-functional. Giving him a diuretic will do absolutely nothing because he cannot produce urine. He must have dialysis.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Cardiac Arrest Prevented!</span> You recognized the critical ECG changes, prioritized the immediate cardiac-protective medication, utilized the cellular-shift trick with insulin, and prepared the ultimate definitive treatment.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Post-Op Hypocalcemia (Thyroidectomy)",
+            patient: "Linda, 45 female",
+            nodes: {
+                start: {
+                    text: "Linda is 12 hours post-op from a total thyroidectomy. She hits the call bell complaining of tingling around her mouth (circumoral paresthesia) and a tight feeling in her throat. You take her blood pressure, and her hand violently spasms inward.",
+                    choices: [
+                        { text: "Recognize Trousseau's sign, indicative of hypocalcemia, and prep IV Calcium Gluconate.", next: "correct_calcium" },
+                        { text: "Recognize an acute ischemic stroke and activate the Code Stroke protocol.", next: "wrong_stroke" }
+                    ]
+                },
+                wrong_stroke: {
+                    text: "<span class='outcome-danger'>Pathology Miss.</span> The parathyroid glands sit directly behind the thyroid. During a thyroidectomy, they are often accidentally removed or damaged, causing a massive, sudden drop in calcium. Spasming when a blood pressure cuff is inflated is Trousseau's sign.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_calcium: {
+                    text: "You correctly identify Trousseau's sign. You tap her facial nerve just in front of her ear, and her facial muscles twitch (Chvostek's sign). The provider orders IV Calcium.",
+                    choices: [
+                        { text: "Assess her airway and keep a tracheostomy tray at the bedside.", next: "correct_recovery" },
+                        { text: "Assess her deep tendon reflexes, expecting them to be heavily diminished or absent (0 to 1+).", next: "wrong_reflexes" }
+                    ]
+                },
+                wrong_reflexes: {
+                    text: "<span class='outcome-danger'>Opposite Presentation.</span> Calcium calms the muscles. LOW calcium makes the nervous system highly irritable. Her reflexes will be violently hyperactive (3+ or 4+). The tight feeling in her throat is her airway beginning to spasm.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Surgical Rescue!</span> You connected the specific surgical procedure to its most lethal electrolyte complication, correctly performed the two classic diagnostic tests, and prioritized airway protection from laryngospasm.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Severe Hyponatremia (SIADH)",
+            patient: "Marcus, 60 male",
+            nodes: {
+                start: {
+                    text: "Marcus is admitted with Small Cell Lung Cancer, which is causing Syndrome of Inappropriate Antidiuretic Hormone (SIADH). He is severely confused, combative, and his serum Sodium (Na) is critically low at 116 mEq/L (normal 135-145).",
+                    choices: [
+                        { text: "Initiate Seizure Precautions, restrict free water intake, and prep 3% Hypertonic Saline.", next: "correct_saline" },
+                        { text: "Encourage PO fluid intake to flush out the excess ADH hormone and prep 0.45% Saline.", next: "wrong_fluids" }
+                    ]
+                },
+                wrong_fluids: {
+                    text: "<span class='outcome-danger'>Lethal Brain Swelling.</span> SIADH means his body is holding onto massive amounts of water, diluting his sodium to lethal levels. Giving him MORE fluids, especially a hypotonic fluid like 0.45% Saline, will drive water straight into his brain cells, causing them to burst.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_saline: {
+                    text: "You correctly identify the massive seizure risk associated with severe hyponatremia. The provider orders 3% Hypertonic Saline to pull water out of the swollen brain cells and replace the sodium.",
+                    choices: [
+                        { text: "Administer the 3% Saline as a rapid IV bolus to correct the sodium as fast as possible.", next: "wrong_bolus" },
+                        { text: "Administer the 3% Saline via an IV pump very slowly, monitoring neuro status closely.", next: "correct_recovery" }
+                    ]
+                },
+                wrong_bolus: {
+                    text: "<span class='outcome-danger'>Osmotic Demyelination Syndrome.</span> Correcting sodium too fast is just as deadly as the low sodium itself. If you push hypertonic saline rapidly, it instantly shrinks the brain cells, physically tearing the myelin sheath off the brainstem (Locked-In Syndrome).",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Neuro-Endocrine Master!</span> You correctly identified the fluid overload of SIADH, initiated strict seizure precautions, and knew the exact, highly dangerous parameters for administering Hypertonic Saline.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+{
+            disease: "Salicylate (Aspirin) Poisoning - Mixed Acid-Base",
+            patient: "Emily, 19 female",
+            nodes: {
+                start: {
+                    text: "Emily arrives in the ED with severe ringing in her ears (tinnitus), nausea, and she is breathing extremely fast and deep (hyperventilation). Her friends found an empty bottle of Aspirin in her room. Her initial ABG shows: pH 7.52, PaCO2 28, HCO3 22.",
+                    choices: [
+                        { text: "Interpret as Respiratory Alkalosis due to hyperventilation and prep IV Sodium Bicarbonate.", next: "wrong_bicarb" },
+                        { text: "Interpret as Respiratory Alkalosis, but prep for an impending shift to Metabolic Acidosis.", next: "correct_shift" }
+                    ]
+                },
+                wrong_bicarb: {
+                    text: "<span class='outcome-danger'>Lethal pH Spike.</span> She is currently in Respiratory Alkalosis because the Aspirin is directly overstimulating her brain's respiratory center. Giving Sodium Bicarbonate (a strong base) while she is already alkalotic will drive her pH to fatal levels.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_shift: {
+                    text: "You correctly anticipate the classic biphasic response of Aspirin toxicity. Two hours later, her breathing slows, and she becomes lethargic. A repeat ABG shows: pH 7.25, PaCO2 35, HCO3 14.",
+                    choices: [
+                        { text: "Interpret as Uncompensated Metabolic Acidosis and initiate the prescribed IV Sodium Bicarbonate infusion.", next: "correct_recovery" },
+                        { text: "Interpret as Compensated Metabolic Acidosis and prepare for emergent endotracheal intubation.", next: "wrong_compensated" }
+                    ]
+                },
+                wrong_compensated: {
+                    text: "<span class='outcome-danger'>Interpretation Error.</span> It is UNCOMPENSATED because her PaCO2 is normal (35) and her pH is highly abnormal (7.25). Her lungs have stopped trying to blow off the acid. The Aspirin is now destroying her cellular metabolism. You must administer Bicarbonate to alkalize her blood and urine so she can excrete the toxin.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Toxicology Expert!</span> You mastered the tricky, changing acid-base presentation of salicylate poisoning. You recognized the initial respiratory alkalosis and successfully managed the lethal metabolic acidosis that followed.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Refeeding Syndrome (Severe Hypophosphatemia)",
+            patient: "David, 42 male",
+            nodes: {
+                start: {
+                    text: "David is admitted with severe malnutrition related to chronic alcohol use disorder. He was started on Total Parenteral Nutrition (TPN) 24 hours ago. During your assessment, he complains of profound muscle weakness, and you note his respiratory rate is dropping.",
+                    choices: [
+                        { text: "Stop the TPN immediately and request STAT Phosphorus, Potassium, and Magnesium levels.", next: "correct_labs" },
+                        { text: "Decrease the TPN rate by half and request a STAT bedside capillary blood glucose check.", next: "wrong_glucose" }
+                    ]
+                },
+                wrong_glucose: {
+                    text: "<span class='outcome-danger'>Missed Fatal Shift.</span> While blood sugar is important with TPN, his sudden muscle weakness and respiratory failure point to Refeeding Syndrome. The sudden influx of glucose caused a massive insulin spike, which dragged all his remaining electrolytes into his cells, leaving his blood completely depleted.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_labs: {
+                    text: "You recognize Refeeding Syndrome. His serum Phosphorus is critically low at 0.8 mg/dL (normal 2.5-4.5). Phosphorus is required to make ATP (cellular energy). Without it, his diaphragm cannot contract.",
+                    choices: [
+                        { text: "Administer IV Potassium Phosphate exactly as prescribed via an infusion pump.", next: "correct_recovery" },
+                        { text: "Administer IV Calcium Gluconate to protect the heart from the low phosphorus.", next: "wrong_calcium" }
+                    ]
+                },
+                wrong_calcium: {
+                    text: "<span class='outcome-danger'>Pharmacology Error.</span> Calcium and Phosphorus have an inverse relationship. If you give Calcium when Phosphorus is already dangerously low, it will drive the Phosphorus even lower, paralyzing his diaphragm completely.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Metabolic Save!</span> You identified the classic timeline and presentation of Refeeding Syndrome, understanding that the abrupt reintroduction of nutrition causes lethal intracellular shifts of Phosphorus, Potassium, and Magnesium.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Fully Compensated Metabolic Acidosis (DKA)",
+            patient: "Samuel, 26 male",
+            nodes: {
+                start: {
+                    text: "Samuel is being treated for Diabetic Ketoacidosis (DKA). He has been on an IV Insulin drip for 6 hours. His breathing is deep and rapid (Kussmaul respirations). His latest ABG shows: pH 7.36, PaCO2 30, HCO3 16.",
+                    choices: [
+                        { text: "Interpret as Fully Compensated Metabolic Acidosis and continue current treatment.", next: "correct_compensated" },
+                        { text: "Interpret as Partially Compensated Metabolic Acidosis and increase the insulin drip.", next: "wrong_partial" }
+                    ]
+                },
+                wrong_partial: {
+                    text: "<span class='outcome-danger'>ABG Interpretation Error.</span> The pH is 7.36, which falls within the NORMAL range (7.35-7.45). Because the pH is normal, but both the CO2 and HCO3 are abnormal, it is FULLY compensated. Upping the insulin unnecessarily could cause lethal hypoglycemia.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_compensated: {
+                    text: "You correctly identify that his lungs (blowing off CO2 down to 30) have successfully balanced out the acidic ketones (HCO3 16), pulling his pH back into the safe, normal range (7.36).",
+                    choices: [
+                        { text: "Instruct him to breathe into a paper bag to restore his PaCO2 levels to normal.", next: "wrong_bag" },
+                        { text: "Allow him to continue the Kussmaul respirations, as this is his body's life-saving compensatory mechanism.", next: "correct_recovery" }
+                    ]
+                },
+                wrong_bag: {
+                    text: "<span class='outcome-danger'>Lethal Intervention.</span> His rapid breathing is the ONLY thing keeping his blood pH in a survivable range. If you force him to rebreathe CO2 (an acid), his pH will instantly crash back into severe, fatal metabolic acidosis.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Acid-Base Master!</span> You successfully identified a fully compensated ABG state and recognized that compensatory mechanisms (like Kussmaul breathing) should never be stopped, as they are actively keeping the patient alive.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Severe Hypercalcemia (Malignancy)",
+            patient: "Margaret, 71 female",
+            nodes: {
+                start: {
+                    text: "Margaret has advanced breast cancer with bone metastases. She is admitted with severe lethargy, profound muscle weakness, absent deep tendon reflexes, and intractable constipation. Her serum Calcium is critically high at 14.5 mg/dL (normal 8.5-10.5).",
+                    choices: [
+                        { text: "Initiate strict bedrest to prevent pathological bone fractures.", next: "wrong_bedrest" },
+                        { text: "Initiate aggressive IV fluid hydration with 0.9% Normal Saline.", next: "correct_fluids" }
+                    ]
+                },
+                wrong_bedrest: {
+                    text: "<span class='outcome-danger'>Worsened Pathology.</span> Immobility causes bones to break down and release EVEN MORE calcium into the blood. While she is at risk for fractures, strict bedrest will actively push her calcium levels higher, causing cardiac arrest. She needs weight-bearing activity if possible.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_fluids: {
+                    text: "You run the Normal Saline wide open to dilute the massive amount of calcium in her blood and force her kidneys to excrete it. The provider orders a medication to stop the bone breakdown.",
+                    choices: [
+                        { text: "Administer IV Calcitonin and/or IV Bisphosphonates (Pamidronate).", next: "correct_recovery" },
+                        { text: "Administer IV Vitamin D to help drive the calcium back into the bones.", next: "wrong_vitamind" }
+                    ]
+                },
+                wrong_vitamind: {
+                    text: "<span class='outcome-danger'>Lethal Medication Error.</span> Vitamin D vastly increases the GI absorption of calcium. Giving it to a patient who is already severely hypercalcemic will push her into a fatal dysrhythmia. Calcitonin is the correct hormone to 'tone down' the calcium.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Oncology Emergencies Pro!</span> You recognized the 'stones, bones, groans, and psychiatric overtones' of severe hypercalcemia, prioritized rapid fluid dilution, and selected the correct pharmacological antagonist.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Hypomagnesemia (Torsades de Pointes)",
+            patient: "Thomas, 52 male",
+            nodes: {
+                start: {
+                    text: "Thomas is undergoing alcohol withdrawal. He is experiencing tremors and hyperactive reflexes. Suddenly, the telemetry monitor alarms. He is in a specific type of polymorphic ventricular tachycardia called Torsades de Pointes. He is unresponsive but has a faint pulse.",
+                    choices: [
+                        { text: "Prepare to administer an immediate IV push of Amiodarone.", next: "wrong_amiodarone" },
+                        { text: "Prepare to administer an immediate IV infusion of Magnesium Sulfate.", next: "correct_magnesium" }
+                    ]
+                },
+                wrong_amiodarone: {
+                    text: "<span class='outcome-danger'>Lethal Rhythm Worsened.</span> Amiodarone prolongs the QT interval. Torsades de Pointes is *caused* by a prolonged QT interval (often due to low magnesium from chronic alcoholism). Giving Amiodarone will lock his heart into this lethal rhythm permanently.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_magnesium: {
+                    text: "You correctly identify that chronic alcoholism causes severe hypomagnesemia, which triggers Torsades de Pointes. You administer the IV Magnesium Sulfate. His rhythm stabilizes back into Normal Sinus Rhythm.",
+                    choices: [
+                        { text: "Monitor his deep tendon reflexes, ensuring they do not drop to 0.", next: "correct_recovery" },
+                        { text: "Monitor his pupils for pinpoint constriction (miosis).", next: "wrong_pupils" }
+                    ]
+                },
+                wrong_pupils: {
+                    text: "<span class='outcome-danger'>Misplaced Assessment.</span> Pinpoint pupils indicate opioid overdose, not magnesium toxicity. You just gave him a massive dose of Magnesium, so you must monitor for signs of toxicity: loss of deep tendon reflexes and respiratory depression.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Rhythm Rescued!</span> You correctly matched the specific lethal dysrhythmia (Torsades) to its exact electrolyte antidote (Magnesium) and established the proper post-resuscitation monitoring parameters.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
+        },
+        {
+            disease: "Massive Transfusion Protocol (Citrate Toxicity)",
+            patient: "Carlos, 34 male",
+            nodes: {
+                start: {
+                    text: "Carlos is a trauma patient who just received 8 units of Packed Red Blood Cells (PRBCs) via a rapid infuser. He is now conscious but complains of severe numbness and tingling around his lips. You check his ECG and notice a prolonged QT interval.",
+                    choices: [
+                        { text: "Recognize Citrate Toxicity causing Hypocalcemia and prep IV Calcium Gluconate.", next: "correct_calcium" },
+                        { text: "Recognize a Hemolytic Transfusion Reaction and prep IM Epinephrine.", next: "wrong_hemolytic" }
+                    ]
+                },
+                wrong_hemolytic: {
+                    text: "<span class='outcome-danger'>Wrong Protocol.</span> A hemolytic reaction presents with flank pain, fever, dark urine, and shock. The tingling lips and prolonged QT interval after massive transfusion are classic signs of low calcium.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_calcium: {
+                    text: "Blood bank bags contain 'Citrate' as a preservative to keep the blood from clotting in the bag. When you rapidly transfuse massive amounts of blood, the citrate binds to all the patient's free calcium, causing abrupt, severe hypocalcemia.",
+                    choices: [
+                        { text: "Administer the IV Calcium Gluconate through the same IV line as the blood to save time.", next: "wrong_line" },
+                        { text: "Administer the IV Calcium Gluconate through a dedicated, separate IV line.", next: "correct_recovery" }
+                    ]
+                },
+                wrong_line: {
+                    text: "<span class='outcome-danger'>Lethal Clotting.</span> You can NEVER mix anything with blood except Normal Saline. If you push Calcium into an IV line containing blood, it will instantly cause the blood to clot solid inside the tubing and the patient's vein.",
+                    choices: [ { text: "Review and try another patient", next: "end" } ]
+                },
+                correct_recovery: {
+                    text: "<span class='outcome-success'>Trauma Save!</span> You identified the hidden metabolic danger of the massive transfusion protocol, recognized the signs of acute hypocalcemia, and maintained strict IV compatibility rules.",
+                    choices: [ { text: "Treat Next Patient", next: "end" } ]
+                }
+            }
         }
     ];
 
-    // --- UPDATED GAME ENGINE ---
-    let currentScenario = null;
+// --- UPDATED GAME ENGINE ---
+    
+    // Function to load or shuffle the deck
+    function initializeScenarios() {
+        availableScenarios = [...scenarios]; // Creates a fresh copy of your master list
+    }
+
+    // Call this immediately so the deck is ready when the page loads
+    initializeScenarios();
 
     function startNewPatient() {
-        // Pick a random patient/disease from the array
-        const randomIndex = Math.floor(Math.random() * scenarios.length);
-        currentScenario = scenarios[randomIndex];
+        // Trigger the WIN screen if all patients are treated
+        if (availableScenarios.length === 0) {
+            return showFinancialReport(false); 
+        }
+
+        // Pick a random patient from the REMAINING available pool
+        const randomIndex = Math.floor(Math.random() * availableScenarios.length);
+        
+        // Assign that patient to the screen, then REMOVE them from the deck
+        currentScenario = availableScenarios[randomIndex];
+        availableScenarios.splice(randomIndex, 1); 
         
         // Update the UI Banner
         document.getElementById('patient-banner').style.display = 'flex';
@@ -4179,6 +5142,7 @@
         // Clear previous choices
         choicesDiv.innerHTML = '';
 
+        // If the scenario is over, show the "Next Patient" button
         if (nodeId === 'end') {
             document.getElementById('patient-banner').style.display = 'none';
             storyDiv.innerHTML = "Taking a quick breather at the nurse's station... Ready for the next admission?";
@@ -4192,10 +5156,8 @@
         }
 
         const nodeData = currentScenario.nodes[nodeId];
-        storyDiv.innerHTML = nodeData.text;
-
-        // --- NEW SCORE TRACKING LOGIC ---
-        // Checks the text for the outcome classes and updates the scoreboard
+        
+        // --- SCORE TRACKING LOGIC ---
         if (nodeData.text.includes('outcome-success')) {
             patientsSaved++;
             updateScore();
@@ -4203,68 +5165,15 @@
             patientsLost++;
             updateScore();
         }
-	if (patientsLost >= 10) return triggerGameOver();
-        checkWarnings();
-	
-	// --- NEW GAME OVER LOGIC ---
-    // --- NEW GAME OVER LOGIC ---
-    function checkWarnings() {
-        const warningBanner = document.getElementById('warning-banner');
-        
-        if (patientsLost >= 3 && patientsLost < 6) {
-            warningBanner.style.display = 'block';
-            warningBanner.style.background = "#fefcbf"; // Light Yellow
-            warningBanner.style.color = "#975a16";
-            warningBanner.innerText = "⚠️ Warning: The Charge Nurse is squinting at your charting. (3+ Errors)";
-        } else if (patientsLost >= 6 && patientsLost < 9) {
-            warningBanner.style.display = 'block';
-            warningBanner.style.background = "#feebc8"; // Orange
-            warningBanner.style.color = "#c05621";
-            warningBanner.innerText = "🚨 Critical: Risk Management has preemptively opened a file on you. (6+ Errors)";
-        } else if (patientsLost === 9) {
-            warningBanner.style.display = 'block';
-            warningBanner.style.background = "#fed7d7"; // Red
-            warningBanner.style.color = "#c53030";
-            warningBanner.innerText = "☠️ FINAL WARNING: Hospital lawyers are drafting your termination paperwork. One more mistake... (9 Errors)";
-        } else if (patientsLost < 3) {
-            warningBanner.style.display = 'none'; // Hide if they reset
-        }
-    }
 
-    function triggerGameOver() {
-        const storyDiv = document.getElementById('story-text');
-        const choicesDiv = document.getElementById('choices');
-        document.getElementById('patient-banner').style.display = 'none';
-        document.getElementById('warning-banner').style.display = 'none';
-        
-        storyDiv.innerHTML = `
-            <h2 style="color: var(--danger); text-align: center; font-size: 2.5rem; margin-bottom: 0;">LICENSE REVOKED</h2>
-            <p style="font-size: 1.2rem; text-align: center; margin-top: 0.5rem;">You have accumulated 10 critical patient errors. The Board of Nursing has officially seized your stethoscope.</p>
-            <hr style="margin: 2rem 0; border-color: var(--secondary);">
-            <h3 style="text-align: center; color: var(--text);">Exciting New Career Opportunities Await!</h3>
-            <ul style="font-size: 1.1rem; line-height: 1.8;">
-                <li><strong>Professional Shopping Cart Wrangler:</strong> Master the art of herding 15 wobbly carts in the pouring rain. Zero patient mortality rate!</li>
-                <li><strong>Late-Night Drive-Thru Cashier:</strong> Experience the thrill of high-stakes triage, but this time it's just deciding who gets the extra sweet and sour sauce.</li>
-                <li><strong>Extreme Sign Spinner:</strong> Great cardio, flexible hours, and the only charting required is pointing the giant arrow toward the mattress sale.</li>
-                <li><strong>Inflatable Tube Man Technician:</strong> A highly specialized field requiring you to plug in a fan and watch it flail wildly—which is honestly way less stressful than a code blue.</li>
-            </ul>
-        `;
-        
-        choicesDiv.innerHTML = '';
-        const restartBtn = document.createElement('button');
-        restartBtn.innerText = "Go back to Nursing School (Reset Stats)";
-        restartBtn.className = "btn-restart";
-        restartBtn.onclick = () => {
-            patientsSaved = 0;
-            patientsLost = 0;
-            updateScore();
-            checkWarnings();
-            startNewPatient();
-        };
-        choicesDiv.appendChild(restartBtn);
-    }
-	
-        // --------------------------------
+        // --- GAME OVER TRIGGER ---
+        if (patientsLost >= 10) {
+            return showFinancialReport(true); 
+        }
+        checkWarnings(); 
+
+        // Render the story text
+        storyDiv.innerHTML = nodeData.text;
 
         // Generate choice buttons with visual feedback
         nodeData.choices.forEach(choice => {
@@ -4272,11 +5181,11 @@
             btn.innerText = choice.text;
             
             btn.onclick = (e) => {
-                // 1. Disable all buttons to prevent double-clicking while the animation plays
+                // 1. Disable all buttons to prevent double-clicking
                 const allButtons = choicesDiv.querySelectorAll('button');
                 allButtons.forEach(b => b.classList.add('btn-disabled'));
                 
-                // 2. Peek at the next node to see if the user made a critical error
+                // 2. Peek at the next node to see if it's a critical error
                 const nextNode = currentScenario.nodes[choice.next];
                 const isFailure = nextNode && nextNode.text.includes('outcome-danger');
                 
@@ -4284,10 +5193,10 @@
                 if (isFailure) {
                     e.target.classList.add('btn-incorrect'); // Turns Red
                 } else {
-                    e.target.classList.add('btn-correct');   // Turns Green for success or safe progression
+                    e.target.classList.add('btn-correct');   // Turns Green
                 }
 
-                // 4. Pause for 600 milliseconds so the user sees the color, then load the next screen
+                // 4. Pause for 600 milliseconds, then load the next screen
                 setTimeout(() => {
                     renderNode(choice.next);
                 }, 600); 
@@ -4297,6 +5206,5 @@
         });
     }
 </script>
-
 </body>
 </html>
